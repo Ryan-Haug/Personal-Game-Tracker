@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Valorant Game Tracker</title>
+<style>
+:root{--bg:#0f1117;--panel:#171a23;--panel2:#202636;--text:#f5f7fb;--muted:#9aa4b2;--border:#30384b;--accent:#7dd3fc;--good:#35d07f;--bad:#ff5f70;--warn:#ffd166}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 15% 0%,rgba(125,211,252,.14),transparent 30%),var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Arial,sans-serif}
+header,main{max-width:1400px;margin:auto;padding:18px}h1{margin:10px 0 6px;font-size:clamp(28px,4vw,46px);letter-spacing:-.04em}p{color:var(--muted);line-height:1.5}
+section{background:rgba(23,26,35,.94);border:1px solid var(--border);border-radius:18px;padding:16px;margin:16px 0;box-shadow:0 20px 40px rgba(0,0,0,.22)}
+h2{margin:0 0 14px}.grid{display:grid;gap:12px}.two{grid-template-columns:1fr 1fr}.four{grid-template-columns:repeat(4,1fr)}.six{grid-template-columns:repeat(6,1fr)}
+@media(max-width:1000px){.two,.four,.six{grid-template-columns:1fr 1fr}}@media(max-width:650px){.two,.four,.six{grid-template-columns:1fr}}
+label{display:grid;gap:6px;color:var(--muted);font-size:13px;font-weight:700}input,select,textarea,button{font:inherit}input,select,textarea{width:100%;background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:12px;padding:10px}textarea{min-height:70px}
+button{border:0;border-radius:12px;padding:10px 13px;background:var(--accent);color:#081018;font-weight:800;cursor:pointer}.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--border)}.danger{background:var(--bad);color:white}.good{background:var(--good);color:#06140d}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.stat{background:var(--panel2);border:1px solid var(--border);border-radius:16px;padding:14px}.stat b{display:block;font-size:28px;letter-spacing:-.04em}.small{font-size:12px;color:var(--muted)}
+.goodText{color:var(--good)}.badText{color:var(--bad)}.warnText{color:var(--warn)}.muted{color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{border-bottom:1px solid var(--border);padding:9px;white-space:nowrap;text-align:left}th{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.08em;background:var(--panel);position:sticky;top:0}.wrap{overflow:auto;max-height:520px;border:1px solid var(--border);border-radius:14px}
+.pill{padding:5px 8px;border:1px solid var(--border);border-radius:999px;font-weight:800}.win{color:var(--good)}.loss{color:var(--bad)}.tie{color:var(--warn)}
+.callout{border-left:4px solid var(--accent);background:rgba(125,211,252,.08);padding:12px;border-radius:12px;line-height:1.45}.hidden{display:none}
+</style>
+</head>
+<body>
+<header>
+<h1>Valorant Game Tracker</h1>
+<p>Offline/localStorage tracker for the stats that matter for your climb: KAST, first deaths, DDΔ/R, attack K/D, map leaks, agent performance, session quality, comms, energy, and late-night games.</p>
+</header>
+<main>
+<section>
+<h2>Dashboard</h2>
+<div class="grid six" id="dash"></div>
+<div class="callout" id="read" style="margin-top:12px">Add games to get an automatic read.</div>
+</section>
+
+<section>
+<h2 id="formTitle">Add Game</h2>
+<form id="form">
+<input type="hidden" id="id">
+<div class="grid four">
+<label>Date<input type="date" id="date" required></label>
+<label>Time<input type="time" id="time" required></label>
+<label>Session Game #<input type="number" id="sessionGame" min="1"></label>
+<label>Result<select id="result"><option value="win">Win</option><option value="loss">Loss</option><option value="tie">Tie</option></select></label>
+<label>Map<select id="map"><option>Ascent</option><option>Bind</option><option>Breeze</option><option>Fracture</option><option>Haven</option><option>Icebox</option><option>Lotus</option><option>Pearl</option><option>Split</option><option>Sunset</option><option>Other</option></select></label>
+<label>Agent<input id="agent" placeholder="Jett" required></label>
+<label>Rank<input id="rank" placeholder="Immortal 1"></label>
+<label>RR Change<input type="number" id="rr" placeholder="+14 / -18"></label>
+<label>Rounds Won<input type="number" id="rw" min="0"></label>
+<label>Rounds Lost<input type="number" id="rl" min="0"></label>
+<label>Team Comms<select id="comms"><option></option><option>Good</option><option>Some</option><option>No comms</option><option>Toxic</option></select></label>
+<label>Energy<select id="energy"><option></option><option>High</option><option>Normal</option><option>Tired</option><option>Tilted</option></select></label>
+<label>Kills<input type="number" id="k" min="0" required></label>
+<label>Deaths<input type="number" id="d" min="0" required></label>
+<label>Assists<input type="number" id="a" min="0"></label>
+<label>ACS<input type="number" id="acs" min="0"></label>
+<label>ADR<input type="number" id="adr" min="0" step=".1"></label>
+<label>DDΔ/R<input type="number" id="ddr" step=".1" placeholder="-7"></label>
+<label>KAST %<input type="number" id="kast" min="0" max="100" step=".1"></label>
+<label>HS %<input type="number" id="hs" min="0" max="100" step=".1"></label>
+<label>First Bloods<input type="number" id="fb" min="0"></label>
+<label>First Deaths<input type="number" id="fd" min="0"></label>
+<label>Plants<input type="number" id="plants" min="0"></label>
+<label>Defuses<input type="number" id="defuses" min="0"></label>
+<label>Attack Kills<input type="number" id="ak" min="0"></label>
+<label>Attack Deaths<input type="number" id="ad" min="0"></label>
+<label>Defense Kills<input type="number" id="dk" min="0"></label>
+<label>Defense Deaths<input type="number" id="dd" min="0"></label>
+</div>
+<div class="grid two" style="margin-top:12px">
+<label>Tags<input id="tags" placeholder="late night, no comms, bad attack, tilted"></label>
+<label>Notes<input id="notes" placeholder="Why did the game go good/bad?"></label>
+</div>
+<div class="row" style="margin-top:12px">
+<button class="good" type="submit">Save Game</button>
+<button class="secondary" type="button" onclick="resetForm()">Clear</button>
+<button class="secondary" type="button" onclick="fillExample()">Example</button>
+</div>
+</form>
+</section>
+
+<section>
+<h2>Filters / Import / Export</h2>
+<div class="grid six">
+<label>Map<select id="fMap"><option value="">All</option></select></label>
+<label>Agent<select id="fAgent"><option value="">All</option></select></label>
+<label>Result<select id="fResult"><option value="">All</option><option value="win">Win</option><option value="loss">Loss</option><option value="tie">Tie</option></select></label>
+<label>Time<select id="fLate"><option value="">All</option><option value="late">After 10 PM</option><option value="notLate">Before 10 PM</option></select></label>
+<label>Search<input id="fSearch" placeholder="tags, notes, rank"></label>
+<label>Sort<select id="sort"><option value="new">Newest</option><option value="old">Oldest</option><option value="badKast">Lowest KAST</option><option value="badDdr">Worst DDΔ/R</option><option value="fd">Most First Deaths</option><option value="acs">Highest ACS</option></select></label>
+</div>
+<div class="row" style="margin-top:12px">
+<button class="secondary" onclick="clearFilters()">Clear Filters</button>
+<button class="secondary" onclick="exportJSON()">Export JSON</button>
+<button class="secondary" onclick="exportCSV()">Export CSV</button>
+<button class="secondary" onclick="document.getElementById('importFile').click()">Import JSON</button>
+<input type="file" accept="application/json" id="importFile" class="hidden">
+<button class="danger" onclick="deleteAll()">Delete All</button>
+</div>
+</section>
+
+<div class="grid two">
+<section><h2>Map Performance</h2><div class="wrap"><table><thead><tr><th>Map</th><th>Games</th><th>WR</th><th>K/D</th><th>KAST</th><th>DDΔ/R</th><th>FB-FD</th></tr></thead><tbody id="mapBody"></tbody></table></div></section>
+<section><h2>Agent Performance</h2><div class="wrap"><table><thead><tr><th>Agent</th><th>Games</th><th>WR</th><th>K/D</th><th>KAST</th><th>DDΔ/R</th><th>FB-FD</th></tr></thead><tbody id="agentBody"></tbody></table></div></section>
+</div>
+
+<section>
+<h2>Weakness Finder</h2>
+<div class="grid two">
+<div class="callout" id="weakRead"></div>
+<div class="callout" id="lateRead"></div>
+</div>
+</section>
+
+<section>
+<h2>Game Log</h2>
+<div class="wrap"><table>
+<thead><tr><th>Date</th><th>Time</th><th>Result</th><th>Map</th><th>Agent</th><th>Rank</th><th>RR</th><th>K/D/A</th><th>ACS</th><th>ADR</th><th>KAST</th><th>DDΔ/R</th><th>FB-FD</th><th>Atk KD</th><th>Def KD</th><th>Tags</th><th>Actions</th></tr></thead>
+<tbody id="log"></tbody></table></div>
+</section>
+</main>
+
+<script>
+const KEY="valorantTrackerGames.v1";
+const ids=["id","date","time","sessionGame","result","map","agent","rank","rr","rw","rl","comms","energy","k","d","a","acs","adr","ddr","kast","hs","fb","fd","plants","defuses","ak","ad","dk","dd","tags","notes"];
+let games=JSON.parse(localStorage.getItem(KEY)||"[]");
+const $=id=>document.getElementById(id);
+const n=id=>$(id).value===""?null:Number($(id).value);
+const t=id=>($(id).value||"").trim();
+const sum=(arr,key)=>arr.reduce((s,g)=>s+(Number(g[key])||0),0);
+const avg=(arr,key)=>{const x=arr.map(g=>Number(g[key])).filter(Number.isFinite);return x.length?x.reduce((a,b)=>a+b,0)/x.length:null};
+const kd=(k,d)=>Number.isFinite(k)&&Number.isFinite(d)?(d===0?k:k/d):null;
+const pct=v=>Number.isFinite(v)?v.toFixed(1)+"%":"—";
+const num=(v,d=1)=>Number.isFinite(v)?v.toFixed(d):"—";
+const cls=(kind,v)=>!Number.isFinite(v)?"":kind==="kast"?(v>=70?"goodText":v<60?"badText":"warnText"):kind==="ddr"?(v>=0?"goodText":v<-20?"badText":"warnText"):kind==="kd"?(v>=1?"goodText":v<.85?"badText":"warnText"):kind==="wr"?(v>=55?"goodText":v<50?"badText":"warnText"):kind==="fd"?(v<=3?"goodText":v>=5?"badText":"warnText"):"";
+const esc=s=>String(s??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+function save(){localStorage.setItem(KEY,JSON.stringify(games))}
+function late(g){if(!g.time)return false;let h=Number(g.time.split(":")[0]);return h>=22||h<4}
+function dt(g){return new Date((g.date||"1970-01-01")+"T"+(g.time||"00:00"))}
+function wr(arr){let played=arr.filter(g=>g.result!=="tie").length;if(!played)return null;return arr.filter(g=>g.result==="win").length/played*100}
+function agg(arr){let k=sum(arr,"k"),d=sum(arr,"d"),ak=sum(arr,"ak"),ad=sum(arr,"ad"),dk=sum(arr,"dk"),dd=sum(arr,"dd"),fb=sum(arr,"fb"),fd=sum(arr,"fd");return{games:arr.length,w:arr.filter(g=>g.result==="win").length,l:arr.filter(g=>g.result==="loss").length,tie:arr.filter(g=>g.result==="tie").length,wr:wr(arr),kd:kd(k,d),kast:avg(arr,"kast"),ddr:avg(arr,"ddr"),acs:avg(arr,"acs"),adr:avg(arr,"adr"),fdAvg:avg(arr,"fd"),fbfd:fb-fd,atkKd:kd(ak,ad),defKd:kd(dk,dd),rr:sum(arr,"rr")}}
+function filtered(apply=true){let arr=[...games];if(apply){let m=$("fMap").value,a=$("fAgent").value,r=$("fResult").value,l=$("fLate").value,s=$("fSearch").value.toLowerCase();if(m)arr=arr.filter(g=>g.map===m);if(a)arr=arr.filter(g=>g.agent===a);if(r)arr=arr.filter(g=>g.result===r);if(l==="late")arr=arr.filter(late);if(l==="notLate")arr=arr.filter(g=>!late(g));if(s)arr=arr.filter(g=>JSON.stringify(g).toLowerCase().includes(s))}
+let sort=$("sort").value;arr.sort((a,b)=>sort==="old"?dt(a)-dt(b):sort==="badKast"?(a.kast??999)-(b.kast??999):sort==="badDdr"?(a.ddr??999)-(b.ddr??999):sort==="fd"?(b.fd??-1)-(a.fd??-1):sort==="acs"?(b.acs??-1)-(a.acs??-1):dt(b)-dt(a));return arr}
+function group(arr,key){let o={};arr.forEach(g=>(o[g[key]||"Unknown"]??=[]).push(g));return Object.entries(o).map(([name,list])=>({name,...agg(list)})).sort((a,b)=>b.games-a.games)}
+function renderDash(){let a=agg(filtered(false));let cards=[["Games",a.games,`${a.w}W/${a.l}L/${a.tie}T`,""],["Win Rate",pct(a.wr),"Target 52%+",cls("wr",a.wr)],["K/D",num(a.kd,2),"Target 1.00+",cls("kd",a.kd)],["KAST",pct(a.kast),"Target 70%+",cls("kast",a.kast)],["DDΔ/R",num(a.ddr,1),"Target 0+",cls("ddr",a.ddr)],["First Deaths",num(a.fdAvg,1),"Target ≤3",cls("fd",a.fdAvg)],["ACS",num(a.acs,0),"impact",""],["ADR",num(a.adr,0),"damage",""],["FB-FD",num(a.fbfd,0),"openings",a.fbfd>=0?"goodText":"badText"],["Attack K/D",num(a.atkKd,2),"big leak",cls("kd",a.atkKd)],["Defense K/D",num(a.defKd,2),"hold positive",cls("kd",a.defKd)],["RR Total",num(a.rr,0),"if entered",a.rr>=0?"goodText":"badText"]];
+$("dash").innerHTML=cards.map(c=>`<div class=stat><span class=small>${c[0]}</span><b class="${c[3]}">${c[1]}</b><span class=small>${c[2]}</span></div>`).join("");
+let issues=[];if(a.games){if(a.kast<70)issues.push(`KAST is ${num(a.kast)}; work on tradeable deaths, assists, and survival.`);if(a.ddr<0)issues.push(`DDΔ/R is ${num(a.ddr)}; fight quality/damage trading is negative.`);if(a.fdAvg>3)issues.push(`First deaths average ${num(a.fdAvg)}; too many rounds may start 4v5.`);if(a.atkKd<.9)issues.push(`Attack K/D is ${num(a.atkKd,2)}; entry timing/spacing needs work.`);if(a.defKd-a.atkKd>.2)issues.push(`Defense is much stronger than attack; mechanics likely are not the core issue.`)}$("read").innerHTML=a.games?(issues.length?issues.map(i=>"• "+i).join("<br>"):"Most core stats are green. Focus on keeping the same process."):
+"Add games to get an automatic read."}
+function renderGroup(id,rows){$(id).innerHTML=rows.length?rows.map(r=>`<tr><td><b>${esc(r.name)}</b></td><td>${r.games}</td><td class="${cls("wr",r.wr)}">${pct(r.wr)}</td><td class="${cls("kd",r.kd)}">${num(r.kd,2)}</td><td class="${cls("kast",r.kast)}">${pct(r.kast)}</td><td class="${cls("ddr",r.ddr)}">${num(r.ddr)}</td><td class="${r.fbfd>=0?"goodText":"badText"}">${num(r.fbfd,0)}</td></tr>`).join(""):`<tr><td colspan=7 class=muted>No data</td></tr>`}
+function renderLog(){let arr=filtered(true);$("log").innerHTML=arr.length?arr.map(g=>{let atk=kd(Number(g.ak),Number(g.ad)),def=kd(Number(g.dk),Number(g.dd)),fbfd=(Number(g.fb)||0)-(Number(g.fd)||0);return`<tr><td>${g.date||"—"}</td><td>${g.time||"—"}${late(g)?" 🌙":""}</td><td><span class="pill ${g.result}">${g.result.toUpperCase()}</span></td><td>${esc(g.map)}</td><td>${esc(g.agent)}</td><td>${esc(g.rank||"—")}</td><td class="${(g.rr||0)>=0?"goodText":"badText"}">${g.rr??"—"}</td><td>${g.k??"—"}/${g.d??"—"}/${g.a??0}</td><td>${g.acs??"—"}</td><td>${g.adr??"—"}</td><td class="${cls("kast",Number(g.kast))}">${g.kast??"—"}%</td><td class="${cls("ddr",Number(g.ddr))}">${g.ddr??"—"}</td><td class="${fbfd>=0?"goodText":"badText"}">${fbfd}</td><td class="${cls("kd",atk)}">${num(atk,2)}</td><td class="${cls("kd",def)}">${num(def,2)}</td><td>${esc(g.tags||"")}</td><td><button class=secondary onclick="editGame('${g.id}')">Edit</button> <button class=danger onclick="del('${g.id}')">Del</button></td></tr>`}).join(""):`<tr><td colspan=17 class=muted>No games match filters.</td></tr>`}
+function renderWeak(){let arr=filtered(false), worst=[...arr].sort((a,b)=>score(b)-score(a)).slice(0,5), maps=group(arr,"map").filter(x=>x.games>=2).sort((a,b)=>(a.wr??0)-(b.wr??0)||a.ddr-b.ddr).slice(0,3), lateA=agg(arr.filter(late)), norm=agg(arr.filter(g=>!late(g)));$("weakRead").innerHTML=`<b>Worst games to review</b><br>${worst.length?worst.map(g=>`${g.date} ${g.time} ${g.map} ${g.agent}: KAST ${g.kast??"—"}%, FD ${g.fd??"—"}, DDΔ/R ${g.ddr??"—"}, ${g.result}`).join("<br>"):"No games yet."}<br><br><b>Weak maps</b><br>${maps.length?maps.map(m=>`${m.name}: ${m.games}g, WR ${pct(m.wr)}, K/D ${num(m.kd,2)}, DDΔ/R ${num(m.ddr)}`).join("<br>"):"Need 2+ games per map."}`;$("lateRead").innerHTML=`<b>Late-night check</b><br>After 10 PM: ${lateA.games}g, WR ${pct(lateA.wr)}, KAST ${pct(lateA.kast)}, DDΔ/R ${num(lateA.ddr)}, FD ${num(lateA.fdAvg)}<br>Before 10 PM: ${norm.games}g, WR ${pct(norm.wr)}, KAST ${pct(norm.kast)}, DDΔ/R ${num(norm.ddr)}, FD ${num(norm.fdAvg)}`}
+function score(g){let s=0;if(g.kast<60)s+=4;if(g.fd>=5)s+=4;if(g.ddr<-25)s+=4;if(g.d>=20)s+=3;if(g.result==="loss")s+=1;if(late(g))s+=1;return s}
+function updateFilters(){let m=[...new Set(games.map(g=>g.map).filter(Boolean))].sort(),a=[...new Set(games.map(g=>g.agent).filter(Boolean))].sort(),cm=$("fMap").value,ca=$("fAgent").value;$("fMap").innerHTML='<option value="">All</option>'+m.map(x=>`<option>${esc(x)}</option>`).join("");$("fAgent").innerHTML='<option value="">All</option>'+a.map(x=>`<option>${esc(x)}</option>`).join("");$("fMap").value=m.includes(cm)?cm:"";$("fAgent").value=a.includes(ca)?ca:""}
+function render(){updateFilters();renderDash();renderGroup("mapBody",group(filtered(true),"map"));renderGroup("agentBody",group(filtered(true),"agent"));renderWeak();renderLog()}
+function resetForm(){form.reset();$("id").value="";$("formTitle").textContent="Add Game";let now=new Date();$("date").value=now.toISOString().slice(0,10);$("time").value=now.toTimeString().slice(0,5);$("agent").value="Jett"}
+form.onsubmit=e=>{e.preventDefault();let g={};ids.forEach(x=>g[x]=["sessionGame","rr","rw","rl","k","d","a","acs","adr","ddr","kast","hs","fb","fd","plants","defuses","ak","ad","dk","dd"].includes(x)?n(x):t(x));g.id=g.id||crypto.randomUUID();let i=games.findIndex(x=>x.id===g.id);i>=0?games[i]=g:games.push(g);save();resetForm();render()}
+function editGame(id){let g=games.find(x=>x.id===id);if(!g)return;ids.forEach(x=>$(x).value=g[x]??"");$("formTitle").textContent="Edit Game";scrollTo({top:0,behavior:"smooth"})}
+function del(id){if(confirm("Delete this game?")){games=games.filter(g=>g.id!==id);save();render()}}
+function clearFilters(){["fMap","fAgent","fResult","fLate","fSearch"].forEach(id=>$(id).value="");$("sort").value="new";render()}
+function deleteAll(){if(confirm("Delete ALL games? Export first if needed.")){games=[];save();render()}}
+function file(name,text,type){let b=new Blob([text],{type}),u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download=name;a.click();URL.revokeObjectURL(u)}
+function exportJSON(){file("valorant-games.json",JSON.stringify(games,null,2),"application/json")}
+function exportCSV(){let h=["date","time","sessionGame","result","map","agent","rank","rr","rw","rl","comms","energy","k","d","a","acs","adr","ddr","kast","hs","fb","fd","plants","defuses","ak","ad","dk","dd","tags","notes"];let rows=games.map(g=>h.map(x=>`"${String(g[x]??"").replaceAll('"','""')}"`).join(","));file("valorant-games.csv",[h.join(","),...rows].join("\n"),"text/csv")}
+importFile.onchange=async e=>{let f=e.target.files[0];if(!f)return;let data=JSON.parse(await f.text());if(!Array.isArray(data))return alert("JSON must be an array.");games=[...games,...data.map(g=>({...g,id:g.id||crypto.randomUUID()}))];save();render();e.target.value=""}
+function fillExample(){resetForm();$("time").value="22:35";$("sessionGame").value=4;$("result").value="loss";$("map").value="Ascent";$("rank").value="Immortal 1";$("rr").value=-18;$("rw").value=9;$("rl").value=13;$("comms").value="No comms";$("energy").value="Tired";$("k").value=14;$("d").value=18;$("a").value=3;$("acs").value=190;$("adr").value=132;$("ddr").value=-22;$("kast").value=58;$("hs").value=42;$("fb").value=2;$("fd").value=5;$("ak").value=5;$("ad").value=11;$("dk").value=9;$("dd").value=7;$("tags").value="late night, no comms, bad attack";$("notes").value="Died first too much on attack and kept forcing A main fights."}
+["fMap","fAgent","fResult","fLate","fSearch","sort"].forEach(id=>$(id).oninput=render);
+resetForm();render();
+</script>
+</body>
+</html>
